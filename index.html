@@ -1,0 +1,628 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Clinic Cost Calculator — Tính chi phí khởi tạo Clinic</title>
+<style>
+  :root {
+    --bg: #f4f6f9;
+    --card: #ffffff;
+    --border: #e5e9f0;
+    --text: #1a2332;
+    --muted: #6b7686;
+    --accent: #0d9488;
+    --accent-soft: #f0fdfa;
+    --accent-dark: #0f766e;
+    --danger: #dc2626;
+    --warn: #d97706;
+    --ok: #16a34a;
+    --radius: 12px;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    background: var(--bg); color: var(--text); font-size: 14px; line-height: 1.5;
+  }
+  header {
+    background: linear-gradient(135deg, #0f766e 0%, #115e59 100%);
+    color: #fff; padding: 28px 24px;
+  }
+  .header-inner { max-width: 1280px; margin: 0 auto; }
+  header h1 { font-size: 22px; font-weight: 700; letter-spacing: -0.3px; }
+  header p { opacity: .85; margin-top: 4px; font-size: 13px; }
+
+  .layout {
+    max-width: 1280px; margin: 24px auto; padding: 0 24px;
+    display: grid; grid-template-columns: 1fr 400px; gap: 24px; align-items: start;
+  }
+  @media (max-width: 1024px) { .layout { grid-template-columns: 1fr; } .results-col { position: static !important; } }
+
+  .card {
+    background: var(--card); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 20px; margin-bottom: 20px;
+  }
+  .card h2 {
+    font-size: 15px; font-weight: 700; margin-bottom: 4px; display: flex; align-items: center; gap: 8px;
+  }
+  .card h2 .num {
+    background: var(--accent-soft); color: var(--accent-dark); width: 24px; height: 24px;
+    border-radius: 50%; display: inline-flex; align-items: center; justify-content: center;
+    font-size: 12px; font-weight: 700; flex-shrink: 0;
+  }
+  .card .sub { color: var(--muted); font-size: 12.5px; margin-bottom: 16px; }
+
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 16px; }
+  .grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px 16px; }
+  @media (max-width: 640px) { .grid2, .grid3 { grid-template-columns: 1fr; } }
+
+  .field label { display: block; font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 4px; }
+  .input-wrap { position: relative; }
+  .input-wrap input, .input-wrap select {
+    width: 100%; padding: 8px 34px 8px 10px; border: 1px solid var(--border); border-radius: 8px;
+    font-size: 14px; font-variant-numeric: tabular-nums; background: #fbfcfe; color: var(--text);
+    transition: border-color .15s;
+  }
+  .input-wrap input:focus { outline: none; border-color: var(--accent); background: #fff; }
+  .input-wrap .unit {
+    position: absolute; right: 10px; top: 50%; transform: translateY(-50%);
+    font-size: 12px; color: var(--muted); pointer-events: none;
+  }
+  .subtotal-line {
+    margin-top: 14px; padding-top: 12px; border-top: 1px dashed var(--border);
+    display: flex; justify-content: space-between; font-weight: 700; font-size: 13.5px;
+  }
+  .subtotal-line span:last-child { color: var(--accent-dark); font-variant-numeric: tabular-nums; }
+
+  table.dyn { width: 100%; border-collapse: collapse; }
+  table.dyn th {
+    text-align: left; font-size: 11.5px; text-transform: uppercase; letter-spacing: .4px;
+    color: var(--muted); padding: 6px 8px 6px 0; font-weight: 600; border-bottom: 1px solid var(--border);
+  }
+  table.dyn td { padding: 6px 8px 6px 0; vertical-align: middle; }
+  table.dyn input {
+    width: 100%; padding: 7px 9px; border: 1px solid var(--border); border-radius: 7px;
+    font-size: 13.5px; background: #fbfcfe; font-variant-numeric: tabular-nums;
+  }
+  table.dyn input:focus { outline: none; border-color: var(--accent); background: #fff; }
+  .btn-del {
+    background: none; border: none; color: #c3cad5; cursor: pointer; font-size: 16px; padding: 4px 6px;
+    border-radius: 6px; line-height: 1;
+  }
+  .btn-del:hover { color: var(--danger); background: #fef2f2; }
+  .btn-add {
+    margin-top: 10px; background: var(--accent-soft); color: var(--accent-dark); border: 1px dashed var(--accent);
+    border-radius: 8px; padding: 7px 14px; font-size: 13px; font-weight: 600; cursor: pointer;
+  }
+  .btn-add:hover { background: #ccfbf1; }
+  .cell-calc { font-size: 13px; font-weight: 600; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+  .note {
+    background: #fffbeb; border: 1px solid #fde68a; color: #92400e; border-radius: 8px;
+    padding: 10px 12px; font-size: 12.5px; margin-top: 12px;
+  }
+
+  /* Results panel */
+  .results-col { position: sticky; top: 20px; }
+  .result-card {
+    background: var(--card); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 20px; margin-bottom: 16px;
+  }
+  .result-card h3 { font-size: 13px; text-transform: uppercase; letter-spacing: .5px; color: var(--muted); margin-bottom: 12px; }
+  .kpi-big { font-size: 26px; font-weight: 800; letter-spacing: -0.5px; font-variant-numeric: tabular-nums; }
+  .kpi-row { display: flex; justify-content: space-between; align-items: baseline; padding: 7px 0; border-bottom: 1px solid #f1f4f8; }
+  .kpi-row:last-child { border-bottom: none; }
+  .kpi-row .k { color: var(--muted); font-size: 13px; }
+  .kpi-row .v { font-weight: 700; font-variant-numeric: tabular-nums; font-size: 13.5px; }
+  .kpi-row .v.accent { color: var(--accent-dark); }
+
+  .badge { display: inline-block; padding: 3px 12px; border-radius: 999px; font-size: 12.5px; font-weight: 700; }
+  .badge.low { background: #dcfce7; color: #15803d; }
+  .badge.med { background: #fef3c7; color: #b45309; }
+  .badge.high { background: #fee2e2; color: #b91c1c; }
+
+  .risk-item { display: flex; gap: 8px; align-items: flex-start; padding: 6px 0; font-size: 12.5px; }
+  .risk-item .dot { width: 8px; height: 8px; border-radius: 50%; margin-top: 5px; flex-shrink: 0; }
+  .dot.ok { background: var(--ok); } .dot.warn { background: var(--warn); } .dot.bad { background: var(--danger); }
+
+  canvas#chart { width: 100%; height: 190px; display: block; margin-top: 8px; }
+  .chart-legend { display: flex; gap: 16px; font-size: 11.5px; color: var(--muted); margin-top: 6px; }
+  .chart-legend span::before { content: ""; display: inline-block; width: 10px; height: 3px; border-radius: 2px; margin-right: 5px; vertical-align: middle; }
+  .chart-legend .l1::before { background: var(--accent); }
+  .chart-legend .l2::before { background: #cbd5e1; }
+
+  .toolbar { display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap; }
+  .toolbar button {
+    padding: 8px 16px; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer;
+    border: 1px solid var(--border); background: #fff; color: var(--text);
+  }
+  .toolbar button:hover { border-color: var(--accent); color: var(--accent-dark); }
+  footer { text-align: center; color: var(--muted); font-size: 12px; padding: 20px 0 40px; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <h1>🏥 Clinic Cost Calculator</h1>
+    <p>Tính chi phí khởi tạo Clinic · Điểm hòa vốn · Thời gian thu hồi vốn · Đánh giá rủi ro — dữ liệu tự lưu trên trình duyệt</p>
+  </div>
+</header>
+
+<div class="layout">
+  <div class="inputs-col">
+    <div class="toolbar">
+      <button onclick="resetData()">↺ Đặt lại số liệu mẫu</button>
+      <button onclick="clearData()">🗑 Xóa trắng toàn bộ</button>
+    </div>
+
+    <!-- 1. MẶT BẰNG -->
+    <div class="card">
+      <h2><span class="num">1</span>Mặt bằng</h2>
+      <div class="sub">Tiền cọc và tiền thuê trả trước là khoản chi ban đầu lớn nhất. Tiền cọc sẽ thu hồi được khi kết thúc hợp đồng.</div>
+      <div class="grid3">
+        <div class="field"><label>Giá thuê / tháng</label><div class="input-wrap"><input data-money id="rent" ><span class="unit">đ</span></div></div>
+        <div class="field"><label>Số tháng cọc</label><div class="input-wrap"><input data-num id="depositMonths"><span class="unit">tháng</span></div></div>
+        <div class="field"><label>Số tháng trả trước</label><div class="input-wrap"><input data-num id="prepaidMonths"><span class="unit">tháng</span></div></div>
+      </div>
+      <div class="subtotal-line"><span>Chi ban đầu cho mặt bằng (cọc + trả trước)</span><span id="sub-premises">0 đ</span></div>
+    </div>
+
+    <!-- 2. SETUP BAN ĐẦU -->
+    <div class="card">
+      <h2><span class="num">2</span>Chi phí setup ban đầu (một lần)</h2>
+      <div class="sub">Cải tạo cơ sở vật chất, hệ thống kỹ thuật đạt chuẩn phòng khám và chi phí pháp lý.</div>
+      <div class="grid2">
+        <div class="field"><label>Hệ thống điện</label><div class="input-wrap"><input data-money id="setupElectric"><span class="unit">đ</span></div></div>
+        <div class="field"><label>Hệ thống nước</label><div class="input-wrap"><input data-money id="setupWater"><span class="unit">đ</span></div></div>
+        <div class="field"><label>PCCC (phòng cháy chữa cháy)</label><div class="input-wrap"><input data-money id="setupFire"><span class="unit">đ</span></div></div>
+        <div class="field"><label>Hệ thống thoát nước đạt chuẩn</label><div class="input-wrap"><input data-money id="setupDrain"><span class="unit">đ</span></div></div>
+        <div class="field"><label>Cải tạo, nội thất, thi công</label><div class="input-wrap"><input data-money id="setupReno"><span class="unit">đ</span></div></div>
+        <div class="field"><label>Giấy phép, pháp lý, hồ sơ</label><div class="input-wrap"><input data-money id="setupLegal"><span class="unit">đ</span></div></div>
+        <div class="field"><label>Marketing khai trương</label><div class="input-wrap"><input data-money id="setupMkt"><span class="unit">đ</span></div></div>
+        <div class="field"><label>Chi phí khác</label><div class="input-wrap"><input data-money id="setupOther"><span class="unit">đ</span></div></div>
+      </div>
+      <div class="subtotal-line"><span>Tổng chi phí setup</span><span id="sub-setup">0 đ</span></div>
+    </div>
+
+    <!-- 3. MÁY MÓC THIẾT BỊ -->
+    <div class="card">
+      <h2><span class="num">3</span>Máy móc &amp; thiết bị</h2>
+      <div class="sub">Máy móc chuyên môn, thiết bị y tế, trang thiết bị vận hành.</div>
+      <table class="dyn" id="tbl-equipment">
+        <thead><tr><th style="width:55%">Tên máy / thiết bị</th><th>Chi phí</th><th style="width:32px"></th></tr></thead>
+        <tbody></tbody>
+      </table>
+      <button class="btn-add" onclick="addRow('equipment')">+ Thêm thiết bị</button>
+      <div class="subtotal-line"><span>Tổng máy móc thiết bị</span><span id="sub-equipment">0 đ</span></div>
+    </div>
+
+    <!-- 4. CHI PHÍ VẬN HÀNH HÀNG THÁNG -->
+    <div class="card">
+      <h2><span class="num">4</span>Chi phí vận hành hàng tháng (cố định)</h2>
+      <div class="sub">Chi phí phải trả đều mỗi tháng, không phụ thuộc doanh thu.</div>
+      <div class="grid2">
+        <div class="field"><label>Điện + nước hàng tháng</label><div class="input-wrap"><input data-money id="opUtility"><span class="unit">đ</span></div></div>
+        <div class="field"><label>Thuê bằng bác sĩ / phụ trách chuyên môn</label><div class="input-wrap"><input data-money id="opDoctor"><span class="unit">đ</span></div></div>
+        <div class="field"><label>Marketing hàng tháng</label><div class="input-wrap"><input data-money id="opMkt"><span class="unit">đ</span></div></div>
+        <div class="field"><label>Ngân sách Ads hàng tháng</label><div class="input-wrap"><input data-money id="opAds"><span class="unit">đ</span></div></div>
+        <div class="field"><label>Chi phí khác hàng tháng</label><div class="input-wrap"><input data-money id="opOther"><span class="unit">đ</span></div></div>
+      </div>
+      <div style="margin-top:16px">
+        <label style="font-size:12px;font-weight:600;color:var(--muted);display:block;margin-bottom:6px">Lương nhân sự</label>
+        <table class="dyn" id="tbl-staff">
+          <thead><tr><th style="width:42%">Vị trí</th><th style="width:18%">Số người</th><th>Lương / người / tháng</th><th style="width:32px"></th></tr></thead>
+          <tbody></tbody>
+        </table>
+        <button class="btn-add" onclick="addRow('staff')">+ Thêm vị trí</button>
+      </div>
+      <div class="subtotal-line"><span>Tổng chi phí cố định / tháng (gồm thuê mặt bằng)</span><span id="sub-monthly">0 đ</span></div>
+      <div class="note">💡 <b>Nguyên vật liệu tiêm</b> không nhập ở đây — nó là chi phí biến đổi theo doanh thu, được tính trong phần <b>Sản phẩm &amp; dịch vụ</b> bên dưới. Loại chi phí này thường được nhà cung cấp cho công nợ nên không cần vốn ban đầu.</div>
+    </div>
+
+    <!-- 5. SẢN PHẨM DỊCH VỤ -->
+    <div class="card">
+      <h2><span class="num">5</span>Sản phẩm &amp; dịch vụ</h2>
+      <div class="sub">Nhập giá bán, chi phí nguyên vật liệu (cost) và tỉ trọng đóng góp doanh thu ước tính của từng dịch vụ. Tỉ trọng sẽ được tự quy đổi về 100%.</div>
+      <table class="dyn" id="tbl-products">
+        <thead><tr><th style="width:30%">Dịch vụ</th><th>Giá bán</th><th>Cost NVL</th><th style="width:14%">Tỉ trọng</th><th style="width:16%">Margin</th><th style="width:32px"></th></tr></thead>
+        <tbody></tbody>
+      </table>
+      <button class="btn-add" onclick="addRow('products')">+ Thêm dịch vụ</button>
+      <div class="subtotal-line"><span>Biên lợi nhuận gộp bình quân (theo tỉ trọng)</span><span id="sub-margin">0%</span></div>
+    </div>
+
+    <!-- 6. DỰ BÁO -->
+    <div class="card">
+      <h2><span class="num">6</span>Dự báo kinh doanh</h2>
+      <div class="sub">Doanh thu kỳ vọng khi hoạt động ổn định, dùng để tính thời gian thu hồi vốn.</div>
+      <div class="grid3">
+        <div class="field"><label>Doanh thu tháng đầu</label><div class="input-wrap"><input data-money id="fcRevenue"><span class="unit">đ</span></div></div>
+        <div class="field"><label>Tăng trưởng / tháng</label><div class="input-wrap"><input data-num id="fcGrowth"><span class="unit">%</span></div></div>
+        <div class="field"><label>Doanh thu tối đa / tháng</label><div class="input-wrap"><input data-money id="fcCap"><span class="unit">đ</span></div></div>
+      </div>
+      <div class="grid3" style="margin-top:12px">
+        <div class="field"><label>Lợi nhuận mục tiêu / tháng</label><div class="input-wrap"><input data-money id="fcTargetProfit"><span class="unit">đ</span></div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- RESULTS -->
+  <div class="results-col">
+    <div class="result-card" style="border-top: 3px solid var(--accent)">
+      <h3>Tổng vốn đầu tư ban đầu</h3>
+      <div class="kpi-big" id="r-initial" style="color:var(--accent-dark)">0 đ</div>
+      <div style="margin-top:10px">
+        <div class="kpi-row"><span class="k">Mặt bằng (cọc + trả trước)</span><span class="v" id="r-premises">0</span></div>
+        <div class="kpi-row"><span class="k">Setup ban đầu</span><span class="v" id="r-setup">0</span></div>
+        <div class="kpi-row"><span class="k">Máy móc thiết bị</span><span class="v" id="r-equipment">0</span></div>
+        <div class="kpi-row"><span class="k">Dự phòng vận hành 2 tháng</span><span class="v" id="r-buffer">0</span></div>
+        <div class="kpi-row"><span class="k">Trong đó thu hồi được (tiền cọc)</span><span class="v" id="r-recoverable">0</span></div>
+      </div>
+      <div class="note" style="margin-top:12px" id="buffer-note">Khuyến nghị chuẩn bị thêm vốn lưu động bằng 2 tháng chi phí cố định để vận hành giai đoạn đầu chưa có doanh thu ổn định.</div>
+    </div>
+
+    <div class="result-card">
+      <h3>Điểm hòa vốn &amp; mục tiêu lãi</h3>
+      <div class="kpi-row"><span class="k">Chi phí cố định / tháng</span><span class="v" id="r-fixed">0</span></div>
+      <div class="kpi-row"><span class="k">Biên lợi nhuận gộp</span><span class="v" id="r-margin">0%</span></div>
+      <div class="kpi-row"><span class="k">Doanh thu hòa vốn / tháng</span><span class="v accent" id="r-breakeven">0</span></div>
+      <div class="kpi-row"><span class="k">Doanh thu để đạt lãi mục tiêu</span><span class="v accent" id="r-targetRev">0</span></div>
+      <div class="kpi-row"><span class="k">Tương đương / ngày (26 ngày)</span><span class="v" id="r-daily">0</span></div>
+    </div>
+
+    <div class="result-card">
+      <h3>Thu hồi vốn</h3>
+      <div class="kpi-big" id="r-payback">—</div>
+      <div class="kpi-row" style="margin-top:8px"><span class="k">Lợi nhuận / tháng khi ổn định</span><span class="v" id="r-steadyProfit">0</span></div>
+      <canvas id="chart"></canvas>
+      <div class="chart-legend"><span class="l1">Dòng tiền tích lũy</span><span class="l2">Mốc hoàn vốn</span></div>
+    </div>
+
+    <div class="result-card">
+      <h3>Đánh giá rủi ro</h3>
+      <div style="margin-bottom:10px"><span class="badge" id="r-riskBadge">—</span></div>
+      <div id="r-riskList"></div>
+    </div>
+  </div>
+</div>
+
+<footer>Clinic Cost Calculator — công cụ ước tính, không thay thế tư vấn tài chính chuyên nghiệp.</footer>
+
+<script>
+"use strict";
+
+/* ============ Default sample data ============ */
+const DEFAULTS = {
+  rent: 40000000, depositMonths: 3, prepaidMonths: 3,
+  setupElectric: 80000000, setupWater: 50000000, setupFire: 60000000, setupDrain: 70000000,
+  setupReno: 400000000, setupLegal: 50000000, setupMkt: 100000000, setupOther: 30000000,
+  opUtility: 15000000, opDoctor: 40000000, opMkt: 30000000, opAds: 50000000, opOther: 10000000,
+  fcRevenue: 300000000, fcGrowth: 8, fcCap: 800000000, fcTargetProfit: 100000000,
+  equipment: [
+    { name: "Máy laser / công nghệ cao", cost: 500000000 },
+    { name: "Giường, đèn, dụng cụ phòng thủ thuật", cost: 100000000 },
+    { name: "Máy tiệt trùng, tủ thuốc, tủ lạnh y tế", cost: 60000000 },
+    { name: "Nội thất lễ tân, camera, POS, phần mềm", cost: 80000000 },
+  ],
+  staff: [
+    { name: "Bác sĩ (full-time)", count: 1, salary: 60000000 },
+    { name: "Điều dưỡng / KTV", count: 3, salary: 15000000 },
+    { name: "Lễ tân + tư vấn", count: 2, salary: 12000000 },
+    { name: "Quản lý", count: 1, salary: 25000000 },
+  ],
+  products: [
+    { name: "Tiêm Botox", price: 6000000, cost: 2000000, share: 30 },
+    { name: "Tiêm Filler", price: 8000000, cost: 3000000, share: 30 },
+    { name: "Mesotherapy / căng bóng da", price: 3500000, cost: 1200000, share: 20 },
+    { name: "Laser / trị liệu da", price: 2500000, cost: 400000, share: 20 },
+  ],
+};
+
+const STORAGE_KEY = "clinic-cost-calc-v1";
+const SIMPLE_FIELDS = ["rent","depositMonths","prepaidMonths","setupElectric","setupWater","setupFire","setupDrain","setupReno","setupLegal","setupMkt","setupOther","opUtility","opDoctor","opMkt","opAds","opOther","fcRevenue","fcGrowth","fcCap","fcTargetProfit"];
+
+let state = null;
+
+/* ============ Formatting ============ */
+const fmt = n => (isFinite(n) ? Math.round(n).toLocaleString("vi-VN") : "0") + " đ";
+const fmtShort = n => {
+  if (!isFinite(n)) return "0";
+  const abs = Math.abs(n);
+  if (abs >= 1e9) return (n / 1e9).toLocaleString("vi-VN", { maximumFractionDigits: 2 }) + " tỷ";
+  if (abs >= 1e6) return (n / 1e6).toLocaleString("vi-VN", { maximumFractionDigits: 0 }) + " tr";
+  return Math.round(n).toLocaleString("vi-VN");
+};
+const parseMoney = s => Number(String(s).replace(/[^\d]/g, "")) || 0;
+const parseNum = s => Number(String(s).replace(",", ".").replace(/[^\d.]/g, "")) || 0;
+
+function formatMoneyInput(el) {
+  const v = parseMoney(el.value);
+  el.value = v ? v.toLocaleString("vi-VN") : "";
+}
+
+/* ============ State load/save ============ */
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) return JSON.parse(raw);
+  } catch (e) {}
+  return JSON.parse(JSON.stringify(DEFAULTS));
+}
+function saveState() { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+
+function resetData() {
+  if (!confirm("Đặt lại toàn bộ về số liệu mẫu?")) return;
+  state = JSON.parse(JSON.stringify(DEFAULTS));
+  saveState(); renderAll();
+}
+function clearData() {
+  if (!confirm("Xóa trắng toàn bộ số liệu?")) return;
+  state = { equipment: [{name:"",cost:0}], staff: [{name:"",count:1,salary:0}], products: [{name:"",price:0,cost:0,share:100}] };
+  SIMPLE_FIELDS.forEach(f => state[f] = 0);
+  saveState(); renderAll();
+}
+
+/* ============ Dynamic rows ============ */
+function addRow(kind) {
+  if (kind === "equipment") state.equipment.push({ name: "", cost: 0 });
+  if (kind === "staff") state.staff.push({ name: "", count: 1, salary: 0 });
+  if (kind === "products") state.products.push({ name: "", price: 0, cost: 0, share: 0 });
+  saveState(); renderRows(kind); recalc();
+}
+function delRow(kind, i) {
+  state[kind].splice(i, 1);
+  if (!state[kind].length) addRow(kind);
+  saveState(); renderRows(kind); recalc();
+}
+
+function rowInput(value, kind, i, key, isMoney, placeholder) {
+  const val = isMoney ? (value ? Number(value).toLocaleString("vi-VN") : "") : (value || "");
+  return `<input value="${String(val).replace(/"/g, "&quot;")}" placeholder="${placeholder||""}"
+    oninput="onRowInput(this,'${kind}',${i},'${key}',${isMoney})">`;
+}
+function onRowInput(el, kind, i, key, isMoney) {
+  if (isMoney) { formatMoneyInput(el); state[kind][i][key] = parseMoney(el.value); }
+  else if (key === "name") state[kind][i][key] = el.value;
+  else state[kind][i][key] = parseNum(el.value);
+  saveState(); recalc();
+}
+
+function renderRows(kind) {
+  const tbody = document.querySelector(`#tbl-${kind} tbody`);
+  if (kind === "equipment") {
+    tbody.innerHTML = state.equipment.map((r, i) => `<tr>
+      <td>${rowInput(r.name, "equipment", i, "name", false, "Tên thiết bị")}</td>
+      <td>${rowInput(r.cost, "equipment", i, "cost", true, "0")}</td>
+      <td><button class="btn-del" onclick="delRow('equipment',${i})">✕</button></td></tr>`).join("");
+  }
+  if (kind === "staff") {
+    tbody.innerHTML = state.staff.map((r, i) => `<tr>
+      <td>${rowInput(r.name, "staff", i, "name", false, "Vị trí")}</td>
+      <td>${rowInput(r.count, "staff", i, "count", false, "1")}</td>
+      <td>${rowInput(r.salary, "staff", i, "salary", true, "0")}</td>
+      <td><button class="btn-del" onclick="delRow('staff',${i})">✕</button></td></tr>`).join("");
+  }
+  if (kind === "products") {
+    tbody.innerHTML = state.products.map((r, i) => {
+      const m = r.price > 0 ? (r.price - r.cost) / r.price * 100 : 0;
+      return `<tr>
+      <td>${rowInput(r.name, "products", i, "name", false, "Tên dịch vụ")}</td>
+      <td>${rowInput(r.price, "products", i, "price", true, "Giá bán")}</td>
+      <td>${rowInput(r.cost, "products", i, "cost", true, "Cost")}</td>
+      <td>${rowInput(r.share, "products", i, "share", false, "%")}</td>
+      <td class="cell-calc" id="pm-${i}">${m.toFixed(0)}%</td>
+      <td><button class="btn-del" onclick="delRow('products',${i})">✕</button></td></tr>`;
+    }).join("");
+  }
+}
+
+/* ============ Core calculation ============ */
+function calc() {
+  const g = id => state[id] || 0;
+
+  const rent = g("rent");
+  const deposit = rent * g("depositMonths");
+  const prepaid = rent * g("prepaidMonths");
+  const premises = deposit + prepaid;
+
+  const setup = g("setupElectric") + g("setupWater") + g("setupFire") + g("setupDrain")
+              + g("setupReno") + g("setupLegal") + g("setupMkt") + g("setupOther");
+
+  const equipment = state.equipment.reduce((s, r) => s + (r.cost || 0), 0);
+  const staffCost = state.staff.reduce((s, r) => s + (r.count || 0) * (r.salary || 0), 0);
+
+  const monthlyFixed = rent + g("opUtility") + g("opDoctor") + g("opMkt") + g("opAds") + g("opOther") + staffCost;
+  const buffer = monthlyFixed * 2;
+  const initial = premises + setup + equipment + buffer;
+
+  // Weighted gross margin
+  const totalShare = state.products.reduce((s, r) => s + (r.share || 0), 0);
+  let margin = 0;
+  if (totalShare > 0) {
+    margin = state.products.reduce((s, r) => {
+      const m = r.price > 0 ? (r.price - (r.cost || 0)) / r.price : 0;
+      return s + (r.share || 0) / totalShare * m;
+    }, 0);
+  }
+
+  const breakeven = margin > 0 ? monthlyFixed / margin : Infinity;
+  const targetRev = margin > 0 ? (monthlyFixed + g("fcTargetProfit")) / margin : Infinity;
+
+  // Payback simulation (rent for first prepaidMonths already paid up front)
+  const rev0 = g("fcRevenue"), growth = g("fcGrowth") / 100;
+  const cap = g("fcCap") || Infinity;
+  const prepaidMonths = g("prepaidMonths");
+  const sim = [];
+  let cum = -initial, paybackMonth = null;
+  for (let m = 1; m <= 60; m++) {
+    const rev = Math.min(rev0 * Math.pow(1 + growth, m - 1), cap);
+    const rentThisMonth = m <= prepaidMonths ? 0 : rent;
+    const cost = monthlyFixed - rent + rentThisMonth;
+    const profit = rev * margin - cost;
+    cum += profit;
+    sim.push({ m, rev, profit, cum });
+    if (paybackMonth === null && cum >= 0) paybackMonth = m;
+  }
+  const steadyRev = Math.min(cap, Math.max(rev0, sim.length ? sim[Math.min(23, sim.length-1)].rev : rev0));
+  const steadyProfit = steadyRev * margin - monthlyFixed;
+
+  return { rent, deposit, prepaid, premises, setup, equipment, staffCost, monthlyFixed, buffer, initial, margin, breakeven, targetRev, sim, paybackMonth, steadyProfit, rev0 };
+}
+
+/* ============ Risk assessment ============ */
+function assessRisk(c) {
+  const items = [];
+  let score = 0; // higher = riskier
+
+  const safety = c.breakeven > 0 && isFinite(c.breakeven) ? c.rev0 / c.breakeven : 0;
+  if (safety >= 1.5) items.push({ lv: "ok", t: `Doanh thu dự kiến gấp ${safety.toFixed(1)} lần điểm hòa vốn — biên an toàn tốt.` });
+  else if (safety >= 1.1) { score += 1; items.push({ lv: "warn", t: `Doanh thu dự kiến chỉ gấp ${safety.toFixed(1)} lần hòa vốn — biên an toàn mỏng, cần kiểm soát chi phí chặt.` }); }
+  else { score += 2; items.push({ lv: "bad", t: `Doanh thu tháng đầu ${safety < 1 ? "THẤP HƠN" : "sát"} điểm hòa vốn (${(safety*100).toFixed(0)}%) — sẽ lỗ giai đoạn đầu, cần đủ vốn lưu động.` }); }
+
+  if (c.paybackMonth === null) { score += 2; items.push({ lv: "bad", t: "Không thu hồi vốn trong 60 tháng với giả định hiện tại — cần xem lại mô hình." }); }
+  else if (c.paybackMonth <= 18) items.push({ lv: "ok", t: `Thu hồi vốn trong ${c.paybackMonth} tháng — hấp dẫn với ngành clinic.` });
+  else if (c.paybackMonth <= 30) { score += 1; items.push({ lv: "warn", t: `Thu hồi vốn ${c.paybackMonth} tháng — chấp nhận được nhưng nên tối ưu chi phí đầu tư hoặc tăng doanh thu.` }); }
+  else { score += 2; items.push({ lv: "bad", t: `Thu hồi vốn tới ${c.paybackMonth} tháng — rủi ro cao, vốn bị găm quá lâu.` }); }
+
+  if (c.margin >= 0.6) items.push({ lv: "ok", t: `Biên lợi nhuận gộp ${(c.margin*100).toFixed(0)}% — tốt cho mô hình dịch vụ tiêm/thẩm mỹ.` });
+  else if (c.margin >= 0.45) { score += 1; items.push({ lv: "warn", t: `Biên gộp ${(c.margin*100).toFixed(0)}% hơi thấp so với chuẩn ngành (55–70%) — đàm phán lại giá NVL hoặc điều chỉnh menu dịch vụ.` }); }
+  else { score += 2; items.push({ lv: "bad", t: `Biên gộp chỉ ${(c.margin*100).toFixed(0)}% — quá thấp cho clinic, cấu trúc giá/cost có vấn đề.` }); }
+
+  const fixedHeavy = c.monthlyFixed > 0 ? (c.rent + (state.opDoctor||0)) / c.monthlyFixed : 0;
+  if (fixedHeavy > 0.45) { score += 1; items.push({ lv: "warn", t: `Mặt bằng + thuê bằng bác sĩ chiếm ${(fixedHeavy*100).toFixed(0)}% chi phí cố định — cân nhắc mặt bằng nhỏ hơn hoặc chia sẻ chi phí chuyên môn.` }); }
+
+  const adsShare = c.rev0 > 0 ? ((state.opAds||0) + (state.opMkt||0)) / c.rev0 : 0;
+  if (adsShare > 0.35) { score += 1; items.push({ lv: "warn", t: `Marketing + Ads chiếm ${(adsShare*100).toFixed(0)}% doanh thu dự kiến — CAC cao, phụ thuộc ads lớn.` }); }
+  else if (adsShare > 0 && adsShare <= 0.25) items.push({ lv: "ok", t: `Ngân sách marketing ${(adsShare*100).toFixed(0)}% doanh thu — trong ngưỡng lành mạnh (dưới 25%).` });
+
+  const recoverable = c.initial > 0 ? c.deposit / c.initial : 0;
+  items.push({ lv: "ok", t: `${(recoverable*100).toFixed(0)}% vốn ban đầu là tiền cọc — sẽ thu hồi khi kết thúc hợp đồng thuê.` });
+
+  let badge, cls;
+  if (score <= 1) { badge = "RỦI RO THẤP"; cls = "low"; }
+  else if (score <= 3) { badge = "RỦI RO TRUNG BÌNH"; cls = "med"; }
+  else { badge = "RỦI RO CAO"; cls = "high"; }
+  return { items, badge, cls };
+}
+
+/* ============ Chart ============ */
+function drawChart(c) {
+  const canvas = document.getElementById("chart");
+  const dpr = window.devicePixelRatio || 1;
+  const W = canvas.clientWidth, H = 190;
+  canvas.width = W * dpr; canvas.height = H * dpr;
+  const ctx = canvas.getContext("2d");
+  ctx.scale(dpr, dpr);
+  ctx.clearRect(0, 0, W, H);
+
+  const months = Math.min(60, c.paybackMonth ? Math.max(24, c.paybackMonth + 6) : 36);
+  const data = c.sim.slice(0, months).map(s => s.cum);
+  const all = [-c.initial, ...data];
+  const min = Math.min(...all), max = Math.max(...all, 0);
+  const padL = 8, padR = 8, padT = 12, padB = 22;
+  const x = i => padL + i / months * (W - padL - padR);
+  const y = v => padT + (max - v) / (max - min || 1) * (H - padT - padB);
+
+  // zero line
+  ctx.strokeStyle = "#cbd5e1"; ctx.lineWidth = 1; ctx.setLineDash([4, 4]);
+  ctx.beginPath(); ctx.moveTo(padL, y(0)); ctx.lineTo(W - padR, y(0)); ctx.stroke();
+  ctx.setLineDash([]);
+
+  // area + line
+  ctx.beginPath(); ctx.moveTo(x(0), y(-c.initial));
+  data.forEach((v, i) => ctx.lineTo(x(i + 1), y(v)));
+  ctx.strokeStyle = "#0d9488"; ctx.lineWidth = 2; ctx.stroke();
+  ctx.lineTo(x(months), y(min)); ctx.lineTo(x(0), y(min)); ctx.closePath();
+  ctx.fillStyle = "rgba(13,148,136,0.08)"; ctx.fill();
+
+  // payback marker
+  if (c.paybackMonth && c.paybackMonth <= months) {
+    const px = x(c.paybackMonth);
+    ctx.strokeStyle = "#f59e0b"; ctx.lineWidth = 1.5; ctx.setLineDash([3, 3]);
+    ctx.beginPath(); ctx.moveTo(px, padT); ctx.lineTo(px, H - padB); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = "#b45309"; ctx.font = "600 10px -apple-system, sans-serif"; ctx.textAlign = "center";
+    ctx.fillText(`T${c.paybackMonth}`, px, padT - 2);
+  }
+
+  // x labels
+  ctx.fillStyle = "#94a3b8"; ctx.font = "10px -apple-system, sans-serif"; ctx.textAlign = "center";
+  const step = months <= 24 ? 6 : 12;
+  for (let m = 0; m <= months; m += step) ctx.fillText("T" + m, x(m), H - 6);
+}
+
+/* ============ Render ============ */
+function recalc() {
+  const c = calc();
+  const set = (id, txt) => document.getElementById(id).textContent = txt;
+
+  set("sub-premises", fmt(c.premises));
+  set("sub-setup", fmt(c.setup));
+  set("sub-equipment", fmt(c.equipment));
+  set("sub-monthly", fmt(c.monthlyFixed));
+  set("sub-margin", (c.margin * 100).toFixed(1) + "%");
+
+  // per-product margins
+  state.products.forEach((r, i) => {
+    const el = document.getElementById("pm-" + i);
+    if (el) el.textContent = (r.price > 0 ? (r.price - (r.cost||0)) / r.price * 100 : 0).toFixed(0) + "%";
+  });
+
+  set("r-initial", fmt(c.initial));
+  set("r-premises", fmtShort(c.premises));
+  set("r-setup", fmtShort(c.setup));
+  set("r-equipment", fmtShort(c.equipment));
+  set("r-buffer", fmtShort(c.buffer));
+  set("r-recoverable", fmtShort(c.deposit));
+  set("r-fixed", fmt(c.monthlyFixed));
+  set("r-margin", (c.margin * 100).toFixed(1) + "%");
+  set("r-breakeven", isFinite(c.breakeven) ? fmt(c.breakeven) : "—");
+  set("r-targetRev", isFinite(c.targetRev) ? fmt(c.targetRev) : "—");
+  set("r-daily", isFinite(c.breakeven) ? fmt(c.breakeven / 26) + " / ngày hòa vốn" : "—");
+  set("r-steadyProfit", fmt(c.steadyProfit));
+
+  const pb = document.getElementById("r-payback");
+  if (c.paybackMonth) {
+    const yrs = (c.paybackMonth / 12).toFixed(1);
+    pb.textContent = `${c.paybackMonth} tháng (~${yrs} năm)`;
+    pb.style.color = c.paybackMonth <= 18 ? "var(--ok)" : c.paybackMonth <= 30 ? "var(--warn)" : "var(--danger)";
+  } else {
+    pb.textContent = "> 60 tháng";
+    pb.style.color = "var(--danger)";
+  }
+
+  const risk = assessRisk(c);
+  const badge = document.getElementById("r-riskBadge");
+  badge.textContent = risk.badge; badge.className = "badge " + risk.cls;
+  document.getElementById("r-riskList").innerHTML = risk.items.map(it =>
+    `<div class="risk-item"><span class="dot ${it.lv}"></span><span>${it.t}</span></div>`).join("");
+
+  drawChart(c);
+}
+
+function renderAll() {
+  SIMPLE_FIELDS.forEach(f => {
+    const el = document.getElementById(f);
+    const v = state[f] || 0;
+    el.value = el.hasAttribute("data-money") ? (v ? v.toLocaleString("vi-VN") : "") : (v || "");
+  });
+  renderRows("equipment"); renderRows("staff"); renderRows("products");
+  recalc();
+}
+
+/* ============ Init ============ */
+state = loadState();
+SIMPLE_FIELDS.forEach(f => {
+  const el = document.getElementById(f);
+  el.addEventListener("input", () => {
+    if (el.hasAttribute("data-money")) { formatMoneyInput(el); state[f] = parseMoney(el.value); }
+    else state[f] = parseNum(el.value);
+    saveState(); recalc();
+  });
+});
+window.addEventListener("resize", recalc);
+renderAll();
+</script>
+</body>
+</html>
