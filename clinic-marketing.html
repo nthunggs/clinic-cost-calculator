@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Chi phí Marketing & Lãi/Lỗ theo giai đoạn — Dự án Clinic</title>
+<style>
+  :root {
+    --bg: #f4f6f9; --card: #ffffff; --border: #e5e9f0; --text: #1a2332;
+    --muted: #6b7686; --accent: #0d9488; --accent-soft: #f0fdfa; --accent-dark: #0f766e;
+    --danger: #dc2626; --warn: #d97706; --ok: #16a34a; --radius: 12px;
+    --input: #eff6ff; --input-border: #93c5fd; --assume: #fef3c7;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    background: var(--bg); color: var(--text); font-size: 14px; line-height: 1.5;
+  }
+  header {
+    background: linear-gradient(135deg, #0f766e 0%, #115e59 100%);
+    color: #fff; padding: 28px 24px;
+  }
+  .header-inner { max-width: 1200px; margin: 0 auto; }
+  header h1 { font-size: 22px; font-weight: 700; letter-spacing: -0.3px; }
+  header p { opacity: .9; margin-top: 6px; font-size: 13px; }
+  header a.back { color: #d1fae5; font-size: 12.5px; text-decoration: none; }
+  header a.back:hover { text-decoration: underline; }
+
+  .wrap { max-width: 1200px; margin: 24px auto; padding: 0 24px; }
+  .card {
+    background: var(--card); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 20px; margin-bottom: 20px;
+  }
+  .card h2 { font-size: 15px; font-weight: 700; margin-bottom: 4px; }
+  .card .sub { color: var(--muted); font-size: 12.5px; margin-bottom: 14px; }
+
+  .legend { display:flex; flex-wrap:wrap; gap:16px; font-size:12px; color:var(--muted); margin-bottom:12px; }
+  .legend span { display:inline-flex; align-items:center; gap:6px; }
+  .dot { width:12px; height:12px; border-radius:3px; display:inline-block; }
+  .dot.input { background: var(--input); border:1px solid var(--input-border); }
+  .dot.assume { background: var(--assume); border:1px solid #fcd34d; }
+  .dot.calc { background:#f1f5f9; border:1px solid var(--border); }
+
+  .scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; border:1px solid var(--border); border-radius:10px; }
+  table { border-collapse: collapse; width: 100%; min-width: 760px; font-size: 13px; }
+  th, td { padding: 9px 12px; text-align: right; border-bottom: 1px solid var(--border); white-space: nowrap; }
+  thead th { background: #0f766e; color:#fff; font-weight:600; position: sticky; top: 0; }
+  thead th:first-child, tbody th { text-align: left; }
+  tbody th { font-weight: 500; color: var(--text); background: #fafbfc; position: sticky; left: 0; z-index:1; }
+  tbody th small { color: var(--muted); font-weight: 400; }
+  td.total-col, th.total-col { background: #ecfdf5; font-weight:600; }
+  thead th.total-col { background:#115e59; }
+
+  tr.section td, tr.section th { background: var(--accent-soft); color: var(--accent-dark); font-weight:700; font-size:12px; text-transform:uppercase; letter-spacing:.3px; }
+  tr.total-row th, tr.total-row td { background:#f0fdfa; font-weight:700; border-top:2px solid var(--accent); }
+  tr.grand td, tr.grand th { background:#0d9488; color:#fff; font-weight:700; }
+  tr.pnl td, tr.pnl th { background:#fffbeb; font-weight:700; border-top:2px solid var(--warn); }
+  td .val-assume { background: var(--assume); padding:2px 6px; border-radius:5px; }
+
+  input[type=number] {
+    width: 92px; text-align: right; font: inherit; padding: 5px 8px;
+    border: 1px solid var(--input-border); background: var(--input);
+    border-radius: 6px; color: #1d4ed8; font-weight:600;
+  }
+  input[type=number]:focus { outline: 2px solid var(--accent); }
+  textarea.risk { width: 96px; height: 34px; font: inherit; font-size:12px; padding:4px 6px;
+    border:1px solid var(--input-border); background:var(--input); border-radius:6px; resize:vertical; }
+
+  .pos { color: var(--ok); } .neg { color: var(--danger); }
+  .flag { color: var(--danger); font-size:11px; }
+
+  .notes { font-size: 12.5px; color: var(--text); }
+  .notes li { margin: 7px 0 7px 18px; }
+  .notes li b { color: var(--warn); }
+  .toolbar { display:flex; gap:10px; margin-bottom:14px; flex-wrap:wrap; }
+  .btn { font: inherit; font-size:12.5px; font-weight:600; padding:7px 14px; border-radius:8px; cursor:pointer; border:1px solid var(--border); background:#fff; color:var(--text); }
+  .btn.primary { background: var(--accent); color:#fff; border-color:var(--accent); }
+  .foot { text-align:center; color:var(--muted); font-size:12px; padding:20px 0 40px; }
+</style>
+</head>
+<body>
+<header>
+  <div class="header-inner">
+    <a class="back" href="index.html">← Về Clinic Cost Calculator</a>
+    <h1>Chi phí Marketing &amp; Lãi/Lỗ theo giai đoạn</h1>
+    <p>Dự án xây thương hiệu cá nhân — ngành Clinic • Mục tiêu: doanh số cơ sở 1 tỷ/tháng • Đơn vị: <b>triệu VNĐ</b></p>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="card">
+    <h2>Bảng chi phí agency báo (nhân sự + ads) — 5 giai đoạn</h2>
+    <div class="sub">Ô <b>xanh</b> để điền (doanh thu, chi phí khác, rủi ro). Ô <b>vàng</b> là giả định cần xác nhận. Còn lại tự tính.</div>
+    <div class="legend">
+      <span><i class="dot input"></i> Cần điền</span>
+      <span><i class="dot assume"></i> Giả định cần xác nhận</span>
+      <span><i class="dot calc"></i> Tự tính</span>
+    </div>
+    <div class="toolbar">
+      <button class="btn primary" onclick="resetTargets()">Điền lại doanh thu mục tiêu</button>
+      <button class="btn" onclick="clearAll()">Xoá số đã nhập</button>
+    </div>
+    <div class="scroll">
+      <table id="tbl">
+        <thead>
+          <tr>
+            <th>Hạng mục</th>
+            <th>GĐ1<br><small style="font-weight:400">10/7–30/7</small></th>
+            <th>GĐ2<br><small style="font-weight:400">1/8–1/9</small></th>
+            <th>GĐ3<br><small style="font-weight:400">1/10–1/11</small></th>
+            <th>GĐ4<br><small style="font-weight:400">1/12–1/1</small></th>
+            <th>GĐ5<br><small style="font-weight:400">1/1–1/2</small></th>
+            <th class="total-col">Tổng</th>
+          </tr>
+        </thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Ghi chú &amp; giả định (từ roadmap — cần kiểm tra lại)</h2>
+    <ul class="notes">
+      <li><b>Trực page:</b> roadmap ghi "5–6tr" → tạm điền 6tr. Chỉnh trong ô vàng nếu cần.</li>
+      <li><b>"Content 8 -10tr" (GĐ3)</b> và <b>"Media 8 -10tr" (GĐ4)</b>: chưa rõ nghĩa (giảm/điều chuyển?) → hiện để lương gốc, chưa trừ.</li>
+      <li><b>Ràng buộc "NS &lt; 50tr" (GĐ4–5):</b> nếu tính cả lương biến đổi theo %DS thì Tổng NS vượt 50tr (báo đỏ trong bảng) → cần cân đối lại.</li>
+      <li><b>Phí quản lý Ads 15%</b> áp dụng từ GĐ3; GĐ1–2 Ads tự chạy, thanh toán khi chạy.</li>
+      <li><b>Doanh thu mục tiêu:</b> GĐ3 = 300tr, GĐ4 = 600tr, GĐ5 = 1 tỷ (roadmap). GĐ1–2 là giai đoạn xây nền, chưa đặt DS.</li>
+      <li><b>Chi phí khác</b> (giá vốn sản phẩm/dịch vụ, vận hành clinic, mặt bằng…) chưa nằm trong bảng — điền để ra lãi/lỗ.</li>
+    </ul>
+  </div>
+
+  <div class="foot">Bảng chi phí Marketing • Số liệu lưu trên trình duyệt (localStorage), không gửi đi đâu.</div>
+</div>
+
+<script>
+const PHASES = [
+  { c1:12, c2:8, media:0,  trucpage:0, tele:0, pct:0,     ads:5,   adsMgmtRate:0    },
+  { c1:12, c2:8, media:8,  trucpage:0, tele:0, pct:0,     ads:5,   adsMgmtRate:0    },
+  { c1:12, c2:8, media:10, trucpage:6, tele:0, pct:0.015, ads:30,  adsMgmtRate:0.15 },
+  { c1:12, c2:8, media:8,  trucpage:6, tele:6, pct:0.03,  ads:60,  adsMgmtRate:0.15 },
+  { c1:12, c2:8, media:8,  trucpage:6, tele:6, pct:0.03,  ads:100, adsMgmtRate:0.15 },
+];
+const TARGETS = [null, null, 300, 600, 1000];
+const NS_CAP  = [null, null, null, 50, 50];   // ràng buộc "NS < 50tr" GĐ4-5
+const KEY = "clinic-mkt-v1";
+
+let state = load();
+function load() {
+  try { const s = JSON.parse(localStorage.getItem(KEY)); if (s) return s; } catch(e){}
+  return { rev: TARGETS.slice(), other: [null,null,null,null,null], risk: ["","","","",""] };
+}
+function save(){ localStorage.setItem(KEY, JSON.stringify(state)); }
+
+const fmt = n => (n===null||n===undefined||isNaN(n)) ? "–" : Math.round(n).toLocaleString("vi-VN");
+const pctF = n => (n===null||isNaN(n)) ? "–" : (n*100).toFixed(1)+"%";
+
+function calc(){
+  return PHASES.map((p,i) => {
+    const fixed = p.c1+p.c2+p.media+p.trucpage+p.tele;
+    const rev = state.rev[i];
+    const varNS = (rev||0)*p.pct;
+    const ns = fixed + varNS;
+    const adsMgmt = p.ads*p.adsMgmtRate;
+    const ads = p.ads + adsMgmt;
+    const mkt = ns + ads;
+    const other = state.other[i];
+    const pctMkt = rev ? mkt/rev : null;
+    const pnl = (rev!==null&&rev!==undefined) ? rev - mkt - (other||0) : null;
+    const nsOver = NS_CAP[i]!==null && ns > NS_CAP[i];
+    return {fixed, varNS, ns, adsMgmt, ads, mkt, rev, other, pctMkt, pnl, nsOver, adsBase:p.ads};
+  });
+}
+
+function sumRow(get){ return calc().reduce((s,c)=>s+(get(c)||0),0); }
+
+function render(){
+  const C = calc();
+  const cell = (v, cls="") => `<td class="${cls}">${v}</td>`;
+  const numRow = (label, sub, get, opts={}) => {
+    let cells = C.map(c => cell(fmt(get(c)))).join("");
+    const tot = opts.noTotal ? cell("","total-col") : cell(fmt(sumRow(get)),"total-col");
+    return `<tr class="${opts.cls||''}"><th>${label}${sub?` <small>${sub}</small>`:''}</th>${cells}${tot}</tr>`;
+  };
+  let h = "";
+  h += `<tr><th>Nhân sự phụ trách</th>
+    ${["Quản lý + Content","+ Media, Ads","+ Trực page","+ Telesale","Built inhouse"].map(x=>`<td style="font-size:11px;color:#6b7686">${x}</td>`).join("")}
+    <td class="total-col"></td></tr>`;
+
+  h += `<tr class="section"><th>I. Nhân sự cố định (tr/tháng)</th><td colspan="6"></td></tr>`;
+  const comp = (label, key, assumeIdx=[]) => {
+    let cells = PHASES.map((p,i)=>{
+      const v = fmt(p[key]);
+      const a = assumeIdx.includes(i) && p[key] ? `<span class="val-assume">${v}</span>` : v;
+      return `<td>${a}</td>`;
+    }).join("");
+    const tot = fmt(PHASES.reduce((s,p)=>s+p[key],0));
+    return `<tr><th>${label}</th>${cells}<td class="total-col">${tot}</td></tr>`;
+  };
+  h += comp("Quản lý / Định hướng","c1");
+  h += comp("Content","c2");
+  h += comp("Media (quay/chụp/dựng)","media");
+  h += comp("Trực page","trucpage",[2,3,4]);
+  h += comp("Telesale (lương cứng)","tele");
+  h += numRow("Tổng lương cố định","",c=>c.fixed,{cls:"total-row"});
+
+  h += `<tr class="section"><th>II. Lương theo % doanh số</th><td colspan="6"></td></tr>`;
+  h += `<tr><th>% chia theo doanh số <small>(Quản lý + Telesale)</small></th>
+    ${PHASES.map(p=>`<td>${p.pct?`<span class="val-assume">${pctF(p.pct)}</span>`:"–"}</td>`).join("")}
+    <td class="total-col"></td></tr>`;
+  h += numRow("Lương biến đổi (= % × DS)","",c=>c.varNS);
+  h += numRow("TỔNG CHI PHÍ NHÂN SỰ","",c=>c.ns,{cls:"total-row"});
+  h += `<tr><th><small>Ràng buộc NS &lt; 50tr (GĐ4–5)</small></th>
+    ${C.map((c,i)=>`<td>${NS_CAP[i]===null?"":(c.nsOver?`<span class="flag">vượt (${fmt(c.ns)})</span>`:`<span class="pos">đạt</span>`)}</td>`).join("")}
+    <td class="total-col"></td></tr>`;
+
+  h += `<tr class="section"><th>III. Quảng cáo (Ads)</th><td colspan="6"></td></tr>`;
+  h += numRow("Ngân sách Ads tối đa","",c=>c.adsBase);
+  h += numRow("Phí quản lý Ads (15%, từ GĐ3)","",c=>c.adsMgmt);
+  h += numRow("Tổng chi phí Ads","",c=>c.ads,{cls:"total-row"});
+
+  h += `<tr class="section"><th>IV. Tổng hợp</th><td colspan="6"></td></tr>`;
+  h += numRow("TỔNG CHI PHÍ MARKETING","",c=>c.mkt,{cls:"grand"});
+
+  h += `<tr><th>Doanh thu mục tiêu / thực tế <small>(điền)</small></th>
+    ${C.map((c,i)=>`<td><input type="number" data-f="rev" data-i="${i}" value="${state.rev[i]??''}" placeholder="—"></td>`).join("")}
+    <td class="total-col">${fmt(sumRow(c=>c.rev))}</td></tr>`;
+  h += `<tr><th>% Chi phí MKT / Doanh thu</th>
+    ${C.map(c=>`<td class="${c.pctMkt!==null&&c.pctMkt>0.20?'neg':'pos'}">${pctF(c.pctMkt)}</td>`).join("")}
+    <td class="total-col">${(()=>{const r=sumRow(x=>x.rev),m=sumRow(x=>x.mkt);return r?pctF(m/r):'–';})()}</td></tr>`;
+
+  h += `<tr class="section"><th>V. Lãi/Lỗ &amp; rủi ro</th><td colspan="6"></td></tr>`;
+  h += `<tr><th>Chi phí khác <small>(COGS, vận hành, mặt bằng…)</small></th>
+    ${C.map((c,i)=>`<td><input type="number" data-f="other" data-i="${i}" value="${state.other[i]??''}" placeholder="—"></td>`).join("")}
+    <td class="total-col">${fmt(sumRow(c=>c.other))}</td></tr>`;
+  h += `<tr class="pnl"><th>LÃI / LỖ ước tính <small>(DS − MKT − khác)</small></th>
+    ${C.map(c=>`<td class="${c.pnl===null?'':(c.pnl>=0?'pos':'neg')}">${c.pnl===null?'–':fmt(c.pnl)}</td>`).join("")}
+    <td class="total-col ${sumRow(c=>c.pnl)>=0?'pos':'neg'}">${fmt(sumRow(c=>c.pnl))}</td></tr>`;
+  h += `<tr><th>Đánh giá rủi ro <small>(điền)</small></th>
+    ${C.map((c,i)=>`<td><textarea class="risk" data-f="risk" data-i="${i}" placeholder="…">${state.risk[i]||''}</textarea></td>`).join("")}
+    <td class="total-col"></td></tr>`;
+
+  document.getElementById("tbody").innerHTML = h;
+  bind();
+}
+
+function bind(){
+  document.querySelectorAll("[data-f]").forEach(el=>{
+    el.addEventListener("input", e=>{
+      const f = e.target.dataset.f, i = +e.target.dataset.i;
+      if (f==="risk") state[f][i] = e.target.value;
+      else state[f][i] = e.target.value==="" ? null : parseFloat(e.target.value);
+      save();
+      if (f!=="risk") render();
+    });
+  });
+}
+function resetTargets(){ state.rev = TARGETS.slice(); save(); render(); }
+function clearAll(){ state = { rev:[null,null,null,null,null], other:[null,null,null,null,null], risk:["","","","",""] }; save(); render(); }
+
+render();
+</script>
+</body>
+</html>
