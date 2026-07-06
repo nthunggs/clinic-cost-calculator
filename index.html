@@ -205,10 +205,12 @@
       <div class="grid2">
         <div class="field"><label>Điện + nước hàng tháng</label><div class="input-wrap"><input data-money id="opUtility"><span class="unit">đ</span></div></div>
         <div class="field"><label>Thuê bằng bác sĩ / phụ trách chuyên môn</label><div class="input-wrap"><input data-money id="opDoctor"><span class="unit">đ</span></div></div>
-        <div class="field"><label>Marketing / phí quản lý agency</label><div class="input-wrap"><input data-money id="opMkt"><span class="unit">đ</span></div></div>
+        <div class="field"><label>Phí quản lý Ads agency (15%)</label><div class="input-wrap"><input data-money id="opMkt"><span class="unit">đ</span></div></div>
         <div class="field"><label>Ngân sách Ads / tháng (agency)</label><div class="input-wrap"><input data-money id="opAds"><span class="unit">đ</span></div></div>
         <div class="field"><label>Chi phí khác hàng tháng</label><div class="input-wrap"><input data-money id="opOther"><span class="unit">đ</span></div></div>
       </div>
+      <div class="field" style="margin-top:14px;max-width:320px"><label>Hoa hồng agency theo doanh số</label><div class="input-wrap"><input data-num id="commissionPct"><span class="unit">%</span></div></div>
+      <div style="font-size:11.5px;color:var(--muted);margin-top:4px">1,5% Quản lý + 1,5% Telesale — tự tính theo doanh thu từng tháng (biến đổi, không cố định).</div>
       <div style="margin-top:16px">
         <label style="font-size:12px;font-weight:600;color:var(--muted);display:block;margin-bottom:6px">Lương nhân sự</label>
         <table class="dyn" id="tbl-staff">
@@ -218,7 +220,7 @@
         <button class="btn-add" onclick="addRow('staff')">+ Thêm vị trí</button>
       </div>
       <div class="subtotal-line"><span>Tổng chi phí cố định / tháng (gồm thuê mặt bằng)</span><span id="sub-monthly">0 đ</span></div>
-      <div class="note" style="background:#f0fdfa;border-color:#99f6e4;color:#0f766e">📣 <b>Chi phí đội marketing agency đã gộp vào Phần 4 này:</b> 5 vị trí trong bảng lương (Quản lý 12 + Content 8 + Media 8 + Trực page 6 + Telesale 6 = 40tr/tháng), Ads 100tr, và phí quản lý + hoa hồng 45tr (15% Ads + ~3% doanh số ở mốc 1 tỷ). Số liệu mẫu theo giai đoạn mục tiêu 1 tỷ/tháng — chỉnh lại nếu ở giai đoạn khác.</div>
+      <div class="note" style="background:#f0fdfa;border-color:#99f6e4;color:#0f766e">📣 <b>Chi phí đội marketing agency đã gộp vào Phần 4 này:</b> 5 vị trí trong bảng lương (Quản lý 12 + Content 8 + Media 8 + Trực page 6 + Telesale 6 = 40tr/tháng), Ads 100tr, phí quản lý Ads 15tr (15%). Hoa hồng theo doanh số 3% (1,5% Quản lý + 1,5% Telesale) đặt ở ô riêng phía trên — tự chạy theo doanh thu. Số liệu mẫu — chỉnh lại nếu ở giai đoạn khác.</div>
       <div class="note">💡 <b>Nguyên vật liệu tiêm</b> không nhập ở đây — nó là chi phí biến đổi theo doanh thu, được tính trong phần <b>Sản phẩm &amp; dịch vụ</b> bên dưới. Loại chi phí này thường được nhà cung cấp cho công nợ nên không cần vốn ban đầu.</div>
     </div>
 
@@ -268,6 +270,8 @@
       <h3>Điểm hòa vốn &amp; mục tiêu lãi</h3>
       <div class="kpi-row"><span class="k">Chi phí cố định / tháng</span><span class="v" id="r-fixed">0</span></div>
       <div class="kpi-row"><span class="k">Biên lợi nhuận gộp</span><span class="v" id="r-margin">0%</span></div>
+      <div class="kpi-row"><span class="k">− Hoa hồng agency theo DS</span><span class="v" id="r-commission">0%</span></div>
+      <div class="kpi-row"><span class="k">Biên sau hoa hồng (để tính hòa vốn)</span><span class="v accent" id="r-netMargin">0%</span></div>
       <div class="kpi-row"><span class="k">Doanh thu hòa vốn / tháng</span><span class="v accent" id="r-breakeven">0</span></div>
       <div class="kpi-row"><span class="k">Doanh thu để đạt lãi mục tiêu</span><span class="v accent" id="r-targetRev">0</span></div>
       <div class="kpi-row"><span class="k">Tương đương / ngày (26 ngày)</span><span class="v" id="r-daily">0</span></div>
@@ -299,7 +303,7 @@ const DEFAULTS = {
   rent: 40000000, depositMonths: 3, prepaidMonths: 3,
   setupElectric: 80000000, setupWater: 50000000, setupFire: 60000000, setupDrain: 70000000,
   setupReno: 400000000, setupLegal: 50000000, setupMkt: 100000000, setupOther: 30000000,
-  opUtility: 15000000, opDoctor: 40000000, opMkt: 45000000, opAds: 100000000, opOther: 10000000,
+  opUtility: 15000000, opDoctor: 40000000, opMkt: 15000000, opAds: 100000000, opOther: 10000000, commissionPct: 3,
   fcRevenue: 300000000, fcGrowth: 8, fcCap: 1000000000, fcTargetProfit: 100000000,
   equipment: [
     { name: "Máy laser / công nghệ cao", cost: 500000000 },
@@ -327,7 +331,7 @@ const DEFAULTS = {
 };
 
 const STORAGE_KEY = "clinic-cost-calc-v1";
-const SIMPLE_FIELDS = ["rent","depositMonths","prepaidMonths","setupElectric","setupWater","setupFire","setupDrain","setupReno","setupLegal","setupMkt","setupOther","opUtility","opDoctor","opMkt","opAds","opOther","fcRevenue","fcGrowth","fcCap","fcTargetProfit"];
+const SIMPLE_FIELDS = ["rent","depositMonths","prepaidMonths","setupElectric","setupWater","setupFire","setupDrain","setupReno","setupLegal","setupMkt","setupOther","opUtility","opDoctor","opMkt","opAds","opOther","commissionPct","fcRevenue","fcGrowth","fcCap","fcTargetProfit"];
 
 let state = null;
 
@@ -453,8 +457,10 @@ function calc() {
     }, 0);
   }
 
-  const breakeven = margin > 0 ? monthlyFixed / margin : Infinity;
-  const targetRev = margin > 0 ? (monthlyFixed + g("fcTargetProfit")) / margin : Infinity;
+  const commPct = g("commissionPct") / 100;
+  const netMargin = margin - commPct;
+  const breakeven = netMargin > 0 ? monthlyFixed / netMargin : Infinity;
+  const targetRev = netMargin > 0 ? (monthlyFixed + g("fcTargetProfit")) / netMargin : Infinity;
 
   // Payback simulation (rent for first prepaidMonths already paid up front)
   const rev0 = g("fcRevenue"), growth = g("fcGrowth") / 100;
@@ -466,15 +472,15 @@ function calc() {
     const rev = Math.min(rev0 * Math.pow(1 + growth, m - 1), cap);
     const rentThisMonth = m <= prepaidMonths ? 0 : rent;
     const cost = monthlyFixed - rent + rentThisMonth;
-    const profit = rev * margin - cost;
+    const profit = rev * netMargin - cost;
     cum += profit;
     sim.push({ m, rev, profit, cum });
     if (paybackMonth === null && cum >= 0) paybackMonth = m;
   }
   const steadyRev = Math.min(cap, Math.max(rev0, sim.length ? sim[Math.min(23, sim.length-1)].rev : rev0));
-  const steadyProfit = steadyRev * margin - monthlyFixed;
+  const steadyProfit = steadyRev * netMargin - monthlyFixed;
 
-  return { rent, deposit, prepaid, premises, setup, equipment, staffCost, monthlyFixed, buffer, initial, margin, breakeven, targetRev, sim, paybackMonth, steadyProfit, rev0 };
+  return { rent, deposit, prepaid, premises, setup, equipment, staffCost, monthlyFixed, buffer, initial, margin, commPct, netMargin, breakeven, targetRev, sim, paybackMonth, steadyProfit, rev0 };
 }
 
 /* ============ Risk assessment ============ */
@@ -584,6 +590,8 @@ function recalc() {
   set("r-recoverable", fmtShort(c.deposit));
   set("r-fixed", fmt(c.monthlyFixed));
   set("r-margin", (c.margin * 100).toFixed(1) + "%");
+  set("r-commission", "−" + (c.commPct * 100).toFixed(1) + "%");
+  set("r-netMargin", (c.netMargin * 100).toFixed(1) + "%");
   set("r-breakeven", isFinite(c.breakeven) ? fmt(c.breakeven) : "—");
   set("r-targetRev", isFinite(c.targetRev) ? fmt(c.targetRev) : "—");
   set("r-daily", isFinite(c.breakeven) ? fmt(c.breakeven / 26) + " / ngày hòa vốn" : "—");
